@@ -24,4 +24,5 @@ jobs:
       - name: Dry run
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          REGISTRY_FILE: ${{ vars.REGISTRY_FILE }}
         run: ruby bin/aggregate "$RUNNER_TEMP/dist"

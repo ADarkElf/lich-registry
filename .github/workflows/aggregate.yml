@@ -34,6 +34,7 @@ jobs:
       - name: Build index.json
         env:
           GITHUB_TOKEN: ${{ github.token }} # read-only; raises the API rate limit for tree walks
+          REGISTRY_FILE: ${{ vars.REGISTRY_FILE }} # empty in production; registry.staging.yaml on the staging fork
         run: ruby bin/aggregate dist
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

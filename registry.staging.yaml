@@ -1,0 +1,29 @@
+# The staging copy of registry.yaml used by ADarkElf/lich-registry while the
+# elanthia-online repositories are being set up: same curated sources, and the
+# community source points at the staging fork. Selected by the repository
+# variable REGISTRY_FILE; production uses registry.yaml.
+sources:
+  - id: scripts
+    repo: elanthia-online/scripts
+    branch: master
+    path: scripts
+    game: any
+    trust: curated
+    manifest: https://extras.repo.elanthia.online/manifest.json
+
+  - id: dr-scripts
+    repo: elanthia-online/dr-scripts
+    branch: main
+    path: ""
+    game: dr
+    trust: curated
+
+  - id: community
+    repo: ADarkElf/lich-community
+    branch: main
+    path: scripts
+    trust: community
+    manifest: https://adarkelf.github.io/lich-community/index.json
+    games:
+      gs: scripts/gs
+      dr: scripts/dr
