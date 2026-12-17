@@ -59,7 +59,25 @@ class TestAggregate < Minitest::Test
     assert_equal [{ "name" => "foo", "game" => "gs", "sources" => %w[a b] }], index["collisions"]
   end
 
-  def test_bad_trust_rejected
+def test_unreachable_manifest_falls_back_to_tree
+  registry = { "sources" => [{ "id" => "c", "repo" => "o/c", "branch" => "main", "path" => "scripts", "trust" => "community",
+                               "manifest" => "https://c/index.json", "games" => { "gs" => "scripts/gs", "dr" => "scripts/dr" } }] }
+  responses = {
+    "https://api.github.com/repos/o/c/commits/main" => { sha: "d" * 40 }.to_json,
+    "https://api.github.com/repos/o/c/git/trees/#{'d' * 40}?recursive=1" => { truncated: false, tree: [
+      { type: "blob", path: "scripts/gs/foo.lic", sha: "s", size: 5 }, { type: "blob", path: "scripts/dr/bar.lic", sha: "s", size: 5 }, { type: "blob", path: "bin/validate", sha: "s", size: 5 }
+    ] }.to_json,
+    "https://raw.githubusercontent.com/o/c/#{'d' * 40}/scripts/gs/foo.lic" => "# author: A\n# version: 1\n",
+    "https://raw.githubusercontent.com/o/c/#{'d' * 40}/scripts/dr/bar.lic" => "x = 1\n"
+  }
+  fetch = ->(url, tok) { url == "https://c/index.json" ? raise("GET #{url}: 404") : fake_fetch(responses).call(url, tok) }
+  index = nil
+  _, err = capture_io { index = A.build(registry, fetch: fetch, now: 1) }
+  assert_match(/walking the tree/, err)
+  assert_equal [["foo", "gs", "1"], ["bar", "dr", nil]], index["scripts"].map { |e| [e["name"], e["game"], e["version"]] }
+end
+
+def test_bad_trust_rejected
     assert_raises(ArgumentError) { A.build({ "sources" => [{ "id" => "x", "repo" => "o/x", "branch" => "main", "path" => "", "trust" => "friend" }] }, fetch: ->(*) { "" }) }
   end
 end

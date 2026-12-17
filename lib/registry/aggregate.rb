@@ -33,7 +33,7 @@ module Registry
         source_meta = []
         sources.each do |s|
           sha = head_sha(s, fetch, token)
-          list = s.manifest ? from_manifest(s, sha, fetch) : from_tree(s, sha, fetch, token)
+          list = s.manifest ? from_manifest_or_tree(s, sha, fetch, token) : from_tree(s, sha, fetch, token)
           entries.concat(list)
           source_meta << { "id" => s.id, "repo" => s.repo, "branch" => s.branch, "trust" => s.trust, "commit" => sha,
                            "scripts" => list.size, "maintainers" => s.maintainers }.compact
@@ -54,7 +54,16 @@ module Registry
         JSON.parse(fetch.call("https://api.github.com/repos/#{s.repo}/commits/#{s.branch}", token))["sha"]
       end
 
-      # lich-community index.json ({"scripts": [...]}) or a jinx manifest
+# A source whose manifest is unreachable (Pages not deployed yet, an
+# outage) is still indexed from its tree, with a warning in the log.
+def from_manifest_or_tree(s, sha, fetch, token)
+  from_manifest(s, sha, fetch)
+rescue StandardError => e
+  warn "#{s.id}: manifest #{s.manifest} unusable (#{e.message[0, 120]}); walking the tree instead"
+  from_tree(s, sha, fetch, token)
+end
+
+# lich-community index.json ({"scripts": [...]}) or a jinx manifest
       # ({"available": [...]}).
       def from_manifest(s, sha, fetch)
         data = JSON.parse(fetch.call(s.manifest, nil))
